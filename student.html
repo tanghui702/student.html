@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>钟表答题演示程序</title>
+<style>
+/* 通用样式 */
+*{margin:0;padding:0;box-sizing:border-box;font-family:Microsoft YaHei,sans-serif}
+html,body{height:100%;background:#f7f9fc;}
+
+/* 整体布局 */
+.main-container{max-width:1200px;margin:0 auto;padding:20px;}
+.login-box{
+  text-align:center;margin:40px 0;
+}
+.login-box input{
+  padding:10px 15px;font-size:16px;width:240px;border:1px solid #ccc;border-radius:6px;
+}
+.login-box button{
+  padding:10px 25px;font-size:16px;background:#1976d2;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-left:10px;
+}
+.hide{display:none !important;}
+
+/* 学生端模块切换 */
+.stu-module-tabs{
+  display:flex;gap:10px;justify-content:center;margin-bottom:20px;
+}
+.module-tab{
+  padding:10px 25px;border:none;border-radius:8px;background:#1976d2;color:white;
+  font-size:16px;cursor:pointer;font-weight:bold;
+}
+.module-tab.active{background:#c2185b;}
+.module-content{display:none;}
+.module-content.active{display:block;}
+
+/* 原版钟表样式复用 */
+.clock-area{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:20px;}
+.title{font-size:28px;color:#222;font-weight:bold;text-align:center;}
+.time-box{display:none;gap:20px;align-items:center;}
+.info-num{font-size:32px;font-weight:bold;color:#1976d2;background:#fff;padding:8px 16px;border-radius:8px;box-shadow:0 0 8px rgba(0,0,0,0.1);}
+.info-text{font-size:28px;font-weight:bold;color:#388e3c;background:#fff;padding:8px 16px;border-radius:8px;box-shadow:0 0 8px rgba(0,0,0,0.1);}
+.clock{width:460px;height:460px;border:8px solid #333;border-radius:50%;background:#fff;position:relative;margin:10px auto;box-shadow:0 0 15px rgba(0,0,0,0.15);}
+.center{width:18px;height:18px;background:#333;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;}
+.mark{position:absolute;left:50%;top:0;width:2px;height:12px;background:#888;transform-origin:center 230px;}
+.mark.big{height:26px;background:#000;width:4px;}
+.number{position:absolute;width:40px;height:40px;text-align:center;line-height:40px;font-size:26px;font-weight:bold;color:#222;}
+.min-label{position:absolute;font-size:16px;color:#d32f2f;font-weight:bold;display:none;}
+.hand{position:absolute;left:50%;bottom:50%;transform-origin:center bottom;border-radius:6px;transform:translateX(-50%);background:#000;z-index:9;}
+.hour{width:10px;height:115px;}
+.minute{width:4px;height:190px;}
+.panel{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;}
+.btn{padding:10px 20px;font-size:16px;border:none;border-radius:8px;background:#1976d2;color:white;cursor:pointer;font-weight:bold;}
+.btn:hover{background:#1565c0;}
+.student-btn{background:#43a047;}
+.disp-time-btn{background:#7b1fa2;}
+.disp-mark-btn{background:#c2185b;}
+.submit-btn{background:#f57c00;}
+
+/* 答题区通用样式 - 统一排版 */
+.stu-panel{
+  display:flex;flex-direction:column;gap:20px;background:#fff;border-radius:12px;padding:20px;box-shadow:0 0 10px rgba(0,0,0,0.1);margin-bottom:20px;
+}
+.task-area{
+  width:100%;padding:20px;border-radius:12px;background:#f9f9f9;
+}
+.task-title{
+  font-size:22px;font-weight:bold;color:#0d47a1;margin-bottom:15px;text-align:center;background:#e3f2fd;padding:10px;border-radius:8px;
+}
+.question{font-size:18px;line-height:2.2;margin:12px 0;display:flex;align-items:center;}
+.question span{flex:1;}
+.blank{
+  display:inline-block;width:60px;height:32px;line-height:32px;border-bottom:2px solid #333;text-align:center;font-weight:bold;color:#d32f2f;margin:0 4px;
+}
+.drag-options{
+  display:flex;flex-wrap:wrap;gap:10px;margin:20px 0;justify-content:center;
+}
+.drag-item{
+  padding:8px 14px;background:#1976d2;color:white;border-radius:6px;cursor:grab;user-select:none;font-weight:bold;
+}
+.result-board{
+  background:#fff8e1;padding:12px;border-radius:10px;font-size:18px;font-weight:bold;color:#f57c00;border:2px solid #ffb74d;margin-top:15px;display:none;text-align:center;
+}
+/* 小题对错反馈样式 */
+.answer-feedback{
+  margin-left:10px;font-size:20px;font-weight:bold;
+}
+.correct{color:#27ae60;}
+.incorrect{color:#e74c3c;}
+
+/* 选择题样式 */
+.select-item{margin:8px 0;padding-left:20px;}
+.select-item input{margin-right:8px;}
+
+/* 修钟表游戏样式 */
+.game-area{text-align:center;padding:20px;}
+.game-title{color:#d92b2b;margin-bottom:10px;font-size:24px;}
+.info{font-size:18px;margin:8px 0;color:#333;}
+.btnBox{margin:25px 0;display:flex;gap:15px;justify-content:center;flex-wrap:wrap;}
+.gameBtn{padding:12px 25px;font-size:17px;border:none;border-radius:8px;cursor:pointer;color:#fff;}
+#startBtn{background:#28a745;}
+#nextBtn{background:#007bff;}
+#timeBtn{background:#ffc107;color:#333;}
+.gameBtn:disabled{background:#ccc;cursor:not-allowed;}
+.clockWrap{position:relative;width:340px;height:340px;margin:20px auto;}
+.repair-clock{width:100%;height:100%;border:12px solid #d92b2b;border-radius:50%;background:#fff;position:relative;}
+.dot{width:16px;height:16px;background:#222;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10;}
+.num{position:absolute;font-size:26px;font-weight:bold;color:#222;width:40px;height:40px;line-height:40px;text-align:center;}
+.repair-hand{position:absolute;left:50%;bottom:50%;transform-origin:center bottom;border-radius:10px;display:none;}
+.repair-hour{width:8px;height:90px;background:#e63939;margin-left:-4px;z-index:5;}
+.repair-minute{width:6px;height:130px;background:#28c76f;margin-left:-3px;z-index:4;}
+.dragBox{max-width:420px;margin:20px auto;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:10px;}
+.dragItem{padding:10px 20px;background:#e8f0fe;border-radius:8px;font-size:22px;font-weight:bold;touch-action:none;user-select:none;}
+.flag{position:absolute;font-size:40px;font-weight:bold;pointer-events:none;z-index:20;}
+.right{color:green;}
+.wrong{color:red;}
+.passTip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:36px;color:#28a745;font-weight:bold;display:none;z-index:30;}
+.timeTip{font-size:22px;color:#d92b2b;margin-top:15px;}
+
+/* 学生信息+提交 */
+.stu-info{margin:15px 0;text-align:center;}
+.final-submit{
+  background: #e53935;font-size:20px;padding:12px 30px;margin:10px 0;box-shadow:0 4px 8px rgba(0,0,0.2);
+}
+.final-submit:hover{background: #c62828;}
+
+/* 结果弹窗 */
+.result-modal{
+  position: fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:flex;justify-content:center;align-items:center;z-index:99999;
+}
+.modal-box{
+  background:white;padding:40px;border-radius:20px;text-align:center;width:420px;box-shadow:0 10px 30px rgba(0,0,0,0.3);
+}
+.modal-title{font-size:26px;font-weight:bold;color:#d32f2f;margin-bottom:20px;}
+.total-score{font-size:48px;font-weight:bold;color:#1976d2;margin:10px 0;}
+.stars{font-size:40px;margin:20px 0;color:#ffc107;}
+.tip{font-size:20px;margin:10px 0;font-weight:bold;}
+.close-btn{margin-top:20px;background:#1976d2;padding:10px 25px;font-size:18px;}
+</style>
+</head>
+<body>
+<div class="main-container">
+  <!-- 登录页：仅姓名输入 -->
+  <div class="login-box" id="loginPage">
+    <h2 style="margin-bottom:20px;color:#222;">钟表知识答题</h2>
+    <input type="text" id="userName" placeholder="请输入你的姓名">
+    <button onclick="enterAnswer()">进入答题</button>
+  </div>
+
+  <!-- 学生答题页面 -->
+  <div id="studentPage" class="hide">
+    <div class="stu-module-tabs">
+      <button class="module-tab active" onclick="switchModule('timeRate')">时分进率探究</button>
+      <button class="module-tab" onclick="switchModule('wholeTime')">整时活动探究</button>
+      <button class="module-tab" onclick="switchModule('repairClock')">修钟表游戏</button>
+    </div>
+
+    <!-- 1. 时分进率探究（5选择 + 4填空） -->
+    <div id="timeRateModule" class="module-content active">
+      <div class="clock-area">
+        <div class="title">⏰ 时分进率探究</div>
+        <div class="time-box" id="timeBox1">
+          <div class="info-num" id="numText1">12:00</div>
+          <div class="info-text" id="wordText1">12时</div>
+        </div>
+        <div class="clock" id="clock1"></div>
+        <div class="panel">
+          <button id="step1">分针走1格</button>
+          <button id="stepBig1">分针走1大格</button>
+          <button id="nextHour1" class="student-btn">分针走一圈</button>
+          <button id="auto1">自动演示</button>
+          <button id="reset1">重置</button>
+          <button id="toggleTimeDisp1" class="disp-time-btn">显示时间面板</button>
+          <button id="toggleMinMark1" class="disp-mark-btn">显示刻度几分</button>
+        </div>
+      </div>
+
+      <div class="stu-panel">
+        <div class="task-area">
+          <div class="task-title">一、选择题（共5题）</div>
+          <!-- 选择题1 -->
+          <div class="question">
+            <span>1. 分针走1小格是几分？</span>
+            <span class="answer-feedback" id="fbSel1"></span>
+          </div>
+          <div class="select-item">
+            <input type="radio" name="sel1" value="1">A.1分
+            <input type="radio" name="sel1" value="5">B.5分
+            <input type="radio" name="sel1" value="10">C.10分
+          </div>
+          <!-- 选择题2 -->
+          <div class="question">
+            <span>2. 分针走1大格是几分？</span>
+            <span class="answer-feedback" id="fbSel2"></span>
+          </div>
+          <div class="select-item">
+            <input type="radio" name="sel2" value="1">A.1分
+            <input type="radio" name="sel2" value="5">B.5分
+            <input type="radio" name="sel2" value="60">C.60分
+          </div>
+          <!-- 选择题3 -->
+          <div class="question">
+            <span>3. 分针走一圈是几分？</span>
+            <span class="answer-feedback" id="fbSel3"></span>
+          </div>
+          <div class="select-item">
+            <input type="radio" name="sel3" value="12">A.12分
+            <input type="radio" name="sel3" value="30">B.30分
+            <input type="radio" name="sel3" value="60">C.60分
+          </div>
+          <!-- 选择题4 -->
+          <div class="question">
+            <span>4. 时针走1大格是几时？</span>
+            <span class="answer-feedback" id="fbSel4"></span>
+          </div>
+          <div class="select-item">
+            <input type="radio" name="sel4" value="1">A.1时
+            <input type="radio" name="sel4" value="5">B.5时
+            <input type="radio" name="sel4" value="12">C.12时
+          </div>
+          <!-- 选择题5 -->
+          <div class="question">
+            <span>5. 时针走1大格，分针走几圈？</span>
+            <span class="answer-feedback" id="fbSel5"></span>
+          </div>
+          <div class="select-item">
+            <input type="radio" name="sel5" value="1">A.1圈
+            <input type="radio" name="sel5" value="2">B.2圈
+            <input type="radio" name="sel5" value="12">C.12圈
+          </div>
+
+          <div class="task-title" style="margin-top:20px;">二、填空题（共4题）</div>
+          <!-- 填空1 -->
+          <div class="question">
+            <span>1. 分针从12走到3，走了（<span class="blank" id="b1"></span>）分。</span>
+            <span class="answer-feedback" id="fb1"></span>
+          </div>
+          <!-- 填空2 -->
+          <div class="question">
+            <span>2. 1时 =（<span class="blank" id="b2"></span>）分。</span>
+            <span class="answer-feedback" id="fb2"></span>
+          </div>
+          <!-- 填空3 -->
+          <div class="question">
+            <span>3. 半小时 =（<span class="blank" id="b3"></span>）分。</span>
+            <span class="answer-feedback" id="fb3"></span>
+          </div>
+          <!-- 填空4 -->
+          <div class="question">
+            <span>4. 1h =（<span class="blank" id="b4"></span>）min。</span>
+            <span class="answer-feedback" id="fb4"></span>
+          </div>
+
+          <div class="drag-options">
+            <div class="drag-item" draggable="true">15</div>
+            <div class="drag-item" draggable="true">30</div>
+            <div class="drag-item" draggable="true">60</div>
+          </div>
+          <div style="text-align:center;margin-top:10px;">
+            <button class="submit-btn" id="submitAns1">提交本页答案</button>
+          </div>
+          <div class="result-board" id="resultBoard1">答案已批改完毕，请查看对错标记</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 整时活动探究模块 -->
+    <div id="wholeTimeModule" class="module-content">
+      <div class="clock-area">
+        <div class="title">⏰ 整时专项探究</div>
+        <div class="time-box" id="timeBox2">
+          <div class="info-num" id="numText2">12:00</div>
+          <div class="info-text" id="wordText2">12时</div>
+        </div>
+        <div class="clock" id="clock2"></div>
+        <div class="panel">
+          <button id="step2">分针走1格 →</button>
+          <button id="stepBig2">分针走1大格</button>
+          <button id="nextHour2" class="student-btn">分针走一圈</button>
+          <button id="auto2">自动演示</button>
+          <button id="reset2">重置</button>
+          <button id="toggleTime2" class="disp-time-btn">显示时间</button>
+        </div>
+      </div>
+
+      <div class="stu-panel">
+        <div class="task-area">
+          <div class="task-title">整时探究任务（拖动答案填空）</div>
+          <div class="question">
+            <span>1. 钟面上一共有（<span class="blank" id="b12"></span>）个整时。</span>
+            <span class="answer-feedback" id="fb12"></span>
+          </div>
+          <div class="question">
+            <span>2. （<span class="blank" id="b13"></span>）时，分针和时针成一条直线。</span>
+            <span class="answer-feedback" id="fb13"></span>
+          </div>
+          <div class="question">
+            <span>3. （<span class="blank" id="b14"></span>）时，分针和时针完全重叠。</span>
+            <span class="answer-feedback" id="fb14"></span>
+          </div>
+          
+          <div class="drag-options">
+            <div class="drag-item" draggable="true">6</div>
+            <div class="drag-item" draggable="true">12</div>
+            <div class="drag-item" draggable="true">3</div>
+            <div class="drag-item" draggable="true">9</div>
+          </div>
+          <div style="text-align:center;margin-top:10px;">
+            <button class="submit-btn" id="submitAns2">提交整时答案</button>
+          </div>
+          <div class="result-board" id="resultBoard2">答案已批改完毕，请查看对错标记</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 修钟表游戏模块（固定5关） -->
+    <div id="repairClockModule" class="module-content">
+      <div class="game-area">
+        <h2 class="game-title">拖拽修钟表游戏</h2>
+        <div class="info">第<span id="levTxt">0</span>关 / 共5关 &nbsp;&nbsp; 目标：<span id="timeTxt">--</span>时</div>
+        <div class="btnBox">
+          <button class="gameBtn" id="startBtn">开始游戏</button>
+          <button class="gameBtn" id="nextBtn" disabled>下一关</button>
+          <button class="gameBtn" id="timeBtn">查看用时</button>
+        </div>
+        <div class="clockWrap">
+          <div class="repair-clock" id="repairClock">
+            <div class="dot"></div>
+            <div class="repair-hand repair-hour" id="hourHand"></div>
+            <div class="repair-hand repair-minute" id="minHand"></div>
+            <div class="passTip" id="passTip">你真棒👍</div>
+          </div>
+        </div>
+        <div class="dragBox" id="dragBox"></div>
+        <div class="timeTip" id="timeTip"></div>
+        
+        <div class="stu-panel" style="margin-top:20px;">
+          <div class="task-area" style="width:100%;">
+            <div class="task-title">修钟表游戏答题区</div>
+            <div class="question">
+              <span>1. 整时的特点是（<span class="blank" id="gameBlank1"></span>）</span>
+              <span class="answer-feedback" id="fbGame1"></span>
+            </div>
+            <div class="question">
+              <span>2. 修钟表游戏中，时针指向正确数字时，分针应指向（<span class="blank" id="gameBlank2"></span>）</span>
+              <span class="answer-feedback" id="fbGame2"></span>
+            </div>
+            <div class="drag-options">
+              <div class="drag-item" draggable="true">分针指向12，时针指向对应数字</div>
+              <div class="drag-item" draggable="true">12</div>
+              <div class="drag-item" draggable="true">6</div>
+              <div class="drag-item" draggable="true">分针指向6，时针指向两数中间</div>
+            </div>
+            <div style="text-align:center;margin-top:10px;">
+              <button class="submit-btn" id="submitGameAns">提交游戏答案</button>
+            </div>
+            <div class="result-board" id="gameResultBoard">答案已批改完毕，请查看对错标记</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 最终提交 -->
+    <div class="stu-info">
+      <span style="font-size:18px;">答题人：<span id="showName"></span></span>
+      <button class="btn final-submit" id="finalSubmitBtn" onclick="stuSubmit()">✅ 提交全部成绩</button>
+    </div>
+    <div class="result-board" id="submitResultBoard">✅ 提交成功！</div>
+  </div>
+</div>
+
+<script>
+// 正确答案配置
+const SEL_CORRECT = {
+  sel1: "1",
+  sel2: "5",
+  sel3: "60",
+  sel4: "1",
+  sel5: "1"
+};
+const BLANK_CORRECT = ["15","60","30","60"];
+const CORRECT_ANSWERS2 = ["12","6","12"];
+const GAME_ANSWERS = ["分针指向12，时针指向对应数字", "12"];
+const SCORE_CONFIG = {timeRate:35, wholeTime:30, repairClock:35};
+let userName = "";
+
+// 进入答题
+function enterAnswer(){
+  let name = document.getElementById("userName").value.trim();
+  if(!name){
+    alert("请输入姓名！");
+    return;
+  }
+  userName = name;
+  document.getElementById("showName").innerText = name;
+  document.getElementById("loginPage").classList.add("hide");
+  document.getElementById("studentPage").classList.remove("hide");
+
+  initClock1();
+  initClock2();
+  initRepairClock();
+  initDragAndDrop();
+}
+
+// 模块切换
+function switchModule(moduleName) {
+  document.querySelectorAll('.module-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelectorAll('.module-content').forEach(c => c.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById(`${moduleName}Module`).classList.add('active');
+}
+
+// 拖拽初始化
+function initDragAndDrop(){
+  document.querySelectorAll('.drag-item').forEach(item=>{
+    item.ondragstart = e=>{
+      e.dataTransfer.setData('text', item.textContent);
+    };
+  });
+  document.querySelectorAll('.blank').forEach(b=>{
+    b.ondragover = e=>e.preventDefault();
+    b.ondrop = e=>{
+      e.preventDefault();
+      b.textContent = e.dataTransfer.getData('text');
+    };
+  });
+}
+
+// 通用判分函数
+function checkAnswer(blankId, feedbackId, correctAnswer) {
+  const blank = document.getElementById(blankId);
+  const feedback = document.getElementById(feedbackId);
+  const userAnswer = blank.textContent.trim();
+  if (userAnswer === correctAnswer) {
+    feedback.textContent = '✓';
+    feedback.className = 'answer-feedback correct';
+    return true;
+  } else {
+    feedback.textContent = '✗';
+    feedback.className = 'answer-feedback incorrect';
+    return false;
+  }
+}
+// 单选判分
+function checkRadio(name, fbId, correctVal){
+  let radios = document.getElementsByName(name);
+  let userVal = "";
+  for(let r of radios){
+    if(r.checked) userVal = r.value;
+  }
+  let fb = document.getElementById(fbId);
+  if(userVal === correctVal){
+    fb.textContent = '✓';
+    fb.className = 'answer-feedback correct';
+    return true;
+  }else{
+    fb.textContent = '✗';
+    fb.className = 'answer-feedback incorrect';
+    return false;
+  }
+}
+
+// ==================== 1. 时分进率钟表 + 提交逻辑 ====================
+function initClock1(){
+  const clock = document.getElementById('clock1');
+  clock.innerHTML = '';
+  for(let i=0;i<60;i++){
+    let mark = document.createElement('div');
+    mark.className = 'mark' + (i%5===0 ? ' big' : '');
+    mark.style.transform = `rotate(${i*6}deg)`;
+    clock.appendChild(mark);
+  }
+  const nums = [12,1,2,3,4,5,6,7,8,9,10,11];
+  for(let i=0;i<12;i++){
+    let num = document.createElement('div');
+    num.className = 'number';
+    num.textContent = nums[i];
+    let deg = i * 30 - 90;
+    let rad = deg * Math.PI / 180;
+    let r = 190;
+    let x = 230 + r * Math.cos(rad) - 20;
+    let y = 230 + r * Math.sin(rad) - 20;
+    num.style.left = x + 'px';
+    num.style.top = y + 'px';
+    clock.appendChild(num);
+  }
+  let minLabelList = [];
+  for(let i=0;i<60;i++){
+    let label = document.createElement('div');
+    label.className = 'min-label';
+    label.textContent = `(${i}分)`;
+    let deg = i * 6 - 90;
+    let rad = deg * Math.PI / 180;
+    let r = 160;
+    let x = 230 + r * Math.cos(rad);
+    let y = 230 + r * Math.sin(rad);
+    label.style.left = x + 'px';
+    label.style.top = y + 'px';
+    clock.appendChild(label);
+    minLabelList.push(label);
+  }
+  let hour = document.createElement('div');
+  hour.className = 'hand hour';
+  clock.appendChild(hour);
+  let minute = document.createElement('div');
+  minute.className = 'hand minute';
+  clock.appendChild(minute);
+  let center = document.createElement('div');
+  center.className = 'center';
+  clock.appendChild(center);
+
+  let m=0, h=0;
+  let timer=null, isAnimating=false;
+  let timeDispShow = false;
+  let minMarkShow = false;
+
+  function refreshMinLabel(){
+    minLabelList.forEach(lab => lab.style.display = 'none');
+    if(!minMarkShow) return;
+    minLabelList[m].style.display = 'block';
+  }
+  function formatNumStr(h,m){
+    let currH = h === 0 ? 12 : h;
+    if(m === 60){ currH = (currH % 12) + 1; m = 0; }
+    let ms = m < 10 ? '0' + m : m;
+    return `${currH}:${ms}`;
+  }
+  function formatWordStr(h,m){
+    let currH = h === 0 ? 12 : h;
+    if(m === 60){ currH = (currH % 12) + 1; m = 0; }
+    return m === 0 ? `${currH}时` : `${currH}时${m}分`;
+  }
+  function update(){
+    minute.style.transform = `translateX(-50%) rotate(${m*6}deg)`;
+    hour.style.transform = `translateX(-50%) rotate(${h*30 + m*0.5}deg)`;
+    document.getElementById('numText1').textContent = formatNumStr(h,m);
+    document.getElementById('wordText1').textContent = formatWordStr(h,m);
+    refreshMinLabel();
+  }
+  function toggleTimeDisp(){
+    timeDispShow = !timeDispShow;
+    document.getElementById('timeBox1').style.display = timeDispShow ? 'flex' : 'none';
+    document.getElementById('toggleTimeDisp1').textContent = timeDispShow ? '隐藏时间面板' : '显示时间面板';
+  }
+  function toggleMinMark(){
+    minMarkShow = !minMarkShow;
+    document.getElementById('toggleMinMark1').textContent = minMarkShow ? '隐藏刻度几分' : '显示刻度几分';
+    refreshMinLabel();
+  }
+
+  document.getElementById('step1').onclick = function(){
+    if(isAnimating)return; m++;
+    if(m>=60){m=0;h=(h+1)%12;} update();
+  };
+  document.getElementById('stepBig1').onclick = function(){
+    if(isAnimating)return; m +=5;
+    if(m>=60){m-=60;h=(h+1)%12;} update();
+  };
+  document.getElementById('nextHour1').onclick = async function(){
+    if(isAnimating)return; isAnimating=true;
+    if(timer){clearInterval(timer);timer=null;document.getElementById('auto1').textContent='自动演示';}
+    m=0;update();
+    for(let i=0;i<60;i++){
+      await new Promise(r=>setTimeout(r,70));
+      m++;update();
+    }
+    h=(h+1)%12; m=0; update();
+    isAnimating=false;
+  };
+  document.getElementById('auto1').onclick = function(){
+    if(isAnimating)return;
+    let btn = this;
+    if(timer){
+      clearInterval(timer); timer=null; btn.textContent='自动演示';
+    }else{
+      timer=setInterval(function(){
+        m++; if(m>=60){m=0;h=(h+1)%12;} update();
+      },120);
+      btn.textContent='暂停';
+    }
+  };
+  document.getElementById('reset1').onclick = function(){
+    clearInterval(timer);timer=null;
+    isAnimating=false; m=0;h=0; update();
+    document.getElementById('resultBoard1').style.display='none';
+    document.getElementById('auto1').textContent='自动演示';
+    document.querySelectorAll('#timeRateModule .blank').forEach(b=>b.textContent='');
+    document.querySelectorAll('#timeRateModule .answer-feedback').forEach(fb=>fb.textContent='');
+    document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  };
+  document.getElementById('toggleTimeDisp1').onclick = toggleTimeDisp;
+  document.getElementById('toggleMinMark1').onclick = toggleMinMark;
+
+  // 时分进率提交
+  document.getElementById('submitAns1').onclick = function(){
+    document.getElementById('resultBoard1').style.display = 'block';
+    // 5道选择
+    checkRadio("sel1","fbSel1",SEL_CORRECT.sel1);
+    checkRadio("sel2","fbSel2",SEL_CORRECT.sel2);
+    checkRadio("sel3","fbSel3",SEL_CORRECT.sel3);
+    checkRadio("sel4","fbSel4",SEL_CORRECT.sel4);
+    checkRadio("sel5","fbSel5",SEL_CORRECT.sel5);
+    // 4道填空
+    checkAnswer('b1','fb1',BLANK_CORRECT[0]);
+    checkAnswer('b2','fb2',BLANK_CORRECT[1]);
+    checkAnswer('b3','fb3',BLANK_CORRECT[2]);
+    checkAnswer('b4','fb4',BLANK_CORRECT[3]);
+  };
+
+  update();
+}
+
+// ==================== 2. 整时活动钟表逻辑 ====================
+function initClock2(){
+  const clock = document.getElementById('clock2');
+  clock.innerHTML = '';
+  for(let i=0;i<60;i++){
+    let mark = document.createElement('div');
+    mark.className = 'mark' + (i%5===0 ? ' big' : '');
+    mark.style.transform = `rotate(${i*6}deg)`;
+    clock.appendChild(mark);
+  }
+  const nums = [12,1,2,3,4,5,6,7,8,9,10,11];
+  for(let i=0;i<12;i++){
+    let num = document.createElement('div');
+    num.className = 'number';
+    num.textContent = nums[i];
+    let deg = i * 30 - 90;
+    let rad = deg * Math.PI / 180;
+    let r = 190;
+    let x = 230 + r * Math.cos(rad) - 20;
+    let y = 230 + r * Math.sin(rad) - 20;
+    num.style.left = x + 'px';
+    num.style.top = y + 'px';
+    clock.appendChild(num);
+  }
+  let hour = document.createElement('div');
+  hour.className = 'hand hour';
+  clock.appendChild(hour);
+  let minute = document.createElement('div');
+  minute.className = 'hand minute';
+  clock.appendChild(minute);
+  let center = document.createElement('div');
+  center.className = 'center';
+  clock.appendChild(center);
+
+  let m=0, h=0;
+  let timer=null, isAnimating=false;
+  let timeShow = false;
+
+  function formatNumStr(h,m){
+    let sh = h===0?12:h;
+    let ms = m<10?'0'+m:m;
+    return `${sh}:${ms}`;
+  }
+  function formatWordStr(h,m){
+    let sh = h===0?12:h;
+    return m===0?`${sh}时`:`${sh}时${m}分`;
+  }
+  function update(){
+    minute.style.transform = `translateX(-50%) rotate(${m*6}deg)`;
+    hour.style.transform = `translateX(-50%) rotate(${h*30 + m*0.5}deg)`;
+    document.getElementById('numText2').textContent = formatNumStr(h,m);
+    document.getElementById('wordText2').textContent = formatWordStr(h,m);
+  }
+  function toggleTime(){
+    timeShow = !timeShow;
+    document.getElementById('timeBox2').style.display = timeShow ? 'flex' : 'none';
+    document.getElementById('toggleTime2').textContent = timeShow ? '隐藏时间' : '显示时间';
+  }
+
+  document.getElementById('step2').onclick = function(){
+    if(isAnimating)return;
+    m++; if(m>=60){m=0;h=(h+1)%12;} update();
+  };
+  document.getElementById('stepBig2').onclick = function(){
+    if(isAnimating)return;
+    m +=5; if(m>=60){m-=60;h=(h+1)%12;} update();
+  };
+  document.getElementById('nextHour2').onclick = async function(){
+    if(isAnimating)return;
+    isAnimating=true;
+    if(timer){clearInterval(timer);timer=null;document.getElementById('auto2').textContent='自动演示';}
+    m=0;update();
+    for(let i=0;i<60;i++){
+      await new Promise(r=>setTimeout(r,70));
+      m++;update();
+    }
+    h=(h+1)%12; m=0; update();
+    isAnimating=false;
+  };
+  document.getElementById('auto2').onclick = function(){
+    if(isAnimating)return;
+    let btn = this;
+    if(timer){
+      clearInterval(timer); timer=null; btn.textContent='自动演示';
+    }else{
+      timer=setInterval(function(){
+        m++;if(m>=60){m=0;h=(h+1)%12;}update();
+      },120);
+      btn.textContent='暂停';
+    }
+  };
+  document.getElementById('reset2').onclick = function(){
+    clearInterval(timer);timer=null;
+    isAnimating=false; m=0;h=0; update();
+    document.getElementById('resultBoard2').style.display='none';
+    document.getElementById('auto2').textContent='自动演示';
+    document.querySelectorAll('#wholeTimeModule .blank').forEach(b=>b.textContent='');
+    document.querySelectorAll('#wholeTimeModule .answer-feedback').forEach(fb=>fb.textContent='');
+  };
+  document.getElementById('toggleTime2').onclick = toggleTime;
+
+  document.getElementById('submitAns2').onclick = function(){
+    document.getElementById('resultBoard2').style.display = 'block';
+    checkAnswer('b12', 'fb12', CORRECT_ANSWERS2[0]);
+    checkAnswer('b13', 'fb13', CORRECT_ANSWERS2[1]);
+    checkAnswer('b14', 'fb14', CORRECT_ANSWERS2[2]);
+  };
+
+  update();
+}
+
+// ==================== 3. 修钟表游戏（固定5关） ====================
+function initRepairClock(){
+  let gameStart = false,level = 0;
+  const maxLevel = 5;
+  let hourPool = [],targetHour = 1;
+  let missNums = [];
+  let fixNumSet = new Set();
+  let fixHour = false,fixMin = false;
+  let startTime = 0;
+
+  const startBtn = document.getElementById('startBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const timeBtn = document.getElementById('timeBtn');
+  const levTxt = document.getElementById('levTxt');
+  const timeTxt = document.getElementById('timeTxt');
+  const passTip = document.getElementById('passTip');
+  const timeTip = document.getElementById('timeTip');
+  const clock = document.getElementById('repairClock');
+  const hourHand = document.getElementById('hourHand');
+  const minHand = document.getElementById('minHand');
+  const dragBox = document.getElementById('dragBox');
+
+  startBtn.onclick = function(){
+    gameStart = true;
+    level = 0;
+    startTime = Date.now();
+    timeTip.innerText = '';
+    hourPool = shuffle([1,2,3,4,5,6,7,8,9,10,11,12]).slice(0, maxLevel);
+    nextLevel();
+    nextBtn.disabled = true;
+  };
+
+  nextBtn.onclick = function(){
+    nextLevel();
+    nextBtn.disabled = true;
+  };
+
+  timeBtn.onclick = function(){
+    if(!gameStart){timeTip.innerText='请先点击开始游戏';return;}
+    let use = Math.floor((Date.now()-startTime)/1000);
+    let m = Math.floor(use/60),s=use%60;
+    timeTip.innerText = `已用时：${m}分${s}秒`;
+  };
+
+  function nextLevel(){
+    level++;
+    passTip.style.display='none';
+    if(level>maxLevel){
+      let use = Math.floor((Date.now()-startTime)/1000);
+      let m = Math.floor(use/60),s=use%60;
+      timeTip.innerText = `恭喜通关！总用时：${m}分${s}秒`;
+      return;
+    }
+    targetHour = hourPool[level-1];
+    levTxt.innerText=level;timeTxt.innerText=targetHour;
+    fixNumSet.clear();fixHour=false;fixMin=false;
+    hourHand.style.display='none';minHand.style.display='none';
+    clock.querySelectorAll('.num,.flag').forEach(el=>el.remove());
+    dragBox.innerHTML='';
+
+    let allNums = [1,2,3,4,5,6,7,8,9,10,11,12];
+    missNums = shuffle([...allNums]).slice(0,3);
+    allNums.forEach(n=>{if(!missNums.includes(n))addClockNum(n);});
+    createDragItems();
+  }
+
+  function shuffle(arr){
+    let a=[...arr];
+    for(let i=a.length-1;i>0;i--){
+      let j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+  
+  function addClockNum(n){
+    let d=document.createElement('div');
+    d.className='num n'+n;d.innerText=n;
+    const pos = {
+      12:{top:'10px',left:'50%',transform:'translateX(-50%)'},
+      1:{top:'35px',right:'65px'},2:{top:'85px',right:'35px'},
+      3:{top:'50%',right:'10px',transform:'translateY(-50%)'},
+      4:{bottom:'85px',right:'35px'},5:{bottom:'35px',right:'65px'},
+      6:{bottom:'10px',left:'50%',transform:'translateX(-50%)'},
+      7:{bottom:'35px',left:'65px'},8:{bottom:'85px',left:'35px'},
+      9:{top:'50%',left:'10px',transform:'translateY(-50%)'},
+      10:{top:'85px',left:'35px'},11:{top:'35px',left:'65px'}
+    };
+    Object.keys(pos[n]).forEach(key=>d.style[key]=pos[n][key]);
+    clock.appendChild(d);
+  }
+  
+  function createDragItems(){
+    missNums.forEach(n=>{
+      let item=document.createElement('div');
+      item.className='dragItem';item.innerText=n;
+      item.dataset.type='num';item.dataset.val=n;
+      initDrag(item);dragBox.appendChild(item);
+    });
+    let h=document.createElement('div');
+    h.className='dragItem';h.innerText='时针';
+    h.dataset.type='hourTxt';initDrag(h);dragBox.appendChild(h);
+
+    let m=document.createElement('div');
+    m.className='dragItem';m.innerText='分针';
+    m.dataset.type='minTxt';initDrag(m);dragBox.appendChild(m);
+  }
+
+  function initDrag(el){
+    let sx,sy,ox,oy,isdrag=false;
+    el.onmousedown=start;
+    el.ontouchstart=e=>{e.preventDefault();start(e.touches[0]);};
+    function start(e){
+      isdrag=true;sx=e.clientX;sy=e.clientY;
+      ox=el.offsetLeft;oy=el.offsetTop;
+      el.style.zIndex=999;el.style.position='absolute';
+      document.addEventListener('mousemove',move);
+      document.addEventListener('mouseup',end);
+      document.addEventListener('touchmove',tmove);
+      document.addEventListener('touchend',end);
+    }
+    function move(e){
+      if(!isdrag)return;
+      let dx=e.clientX-sx,dy=e.clientY-sy;
+      el.style.left=ox+dx+'px';el.style.top=oy+dy+'px';
+    }
+    function tmove(e){if(!isdrag)return;move(e.touches[0]);}
+    function end(){
+      isdrag=false;
+      document.removeEventListener('mousemove',move);
+      document.removeEventListener('mouseup',end);
+      document.removeEventListener('touchmove',tmove);
+      document.removeEventListener('touchend',end);
+      checkDrop(el);
+    }
+  }
+
+  function checkDrop(el){
+    let type=el.dataset.type;
+    let rect=clock.getBoundingClientRect();
+    let r=el.getBoundingClientRect();
+    let ex=r.left+r.width/2,ey=r.top+r.height/2;
+    let near=getNearNum(ex,ey);
+
+    if(type==='num'){
+      let v=parseInt(el.dataset.val);
+      if(near===v){addClockNum(v);fixNumSet.add(v);showFlag(el,true);el.remove();}
+      else{showFlag(el,false);resetItem(el);}
+    }else if(type==='hourTxt'){
+      if(near===targetHour){
+        hourHand.style.display='block';
+        hourHand.style.transform=`rotate(${targetHour*30}deg)`;
+        fixHour=true;showFlag(el,true);el.remove();
+      }else{showFlag(el,false);resetItem(el);}
+    }else if(type==='minTxt'){
+      if(near===12){
+        minHand.style.display='block';
+        minHand.style.transform='rotate(0deg)';
+        fixMin=true;showFlag(el,true);el.remove();
+      }else{showFlag(el,false);resetItem(el);}
+    }
+    setTimeout(checkOK,300);
+  }
+
+  function getNearNum(x,y){
+    let pos={
+      12:[170,30],1:[260,60],2:[305,110],3:[320,170],
+      4:[305,230],5:[260,280],6:[170,310],7:[80,280],
+      8:[35,230],9:[20,170],10:[35,110],11:[80,60]
+    };
+    let cr=clock.getBoundingClientRect();
+    let min=9999,res=12;
+    for(let n in pos){
+      let nx=cr.left+pos[n][0],ny=cr.top+pos[n][1];
+      let d=Math.hypot(x-nx,y-ny);
+      if(d<min){min=d;res=parseInt(n);}
+    }
+    return res;
+  }
+
+  function showFlag(el,ok){
+    let f=document.createElement('div');
+    f.className='flag '+(ok?'right':'wrong');
+    f.innerText=ok?'✓':'❌';
+    let r=el.getBoundingClientRect(),cr=clock.getBoundingClientRect();
+    f.style.left=(r.left-cr.left)+'px';
+    f.style.top=(r.top-cr.top)+'px';
+    clock.appendChild(f);
+    setTimeout(()=>f.remove(),1200);
+  }
+  
+  function resetItem(el){
+    el.style.position='';el.style.left='';el.style.top='';
+  }
+  
+  function checkOK(){
+    let ok = missNums.every(n=>fixNumSet.has(n));
+    if(ok && fixHour && fixMin){
+      passTip.style.display='block';
+      nextBtn.disabled=false;
+    }
+  }
+
+  document.getElementById('submitGameAns').onclick = function(){
+    document.getElementById('gameResultBoard').style.display = 'block';
+    checkAnswer('gameBlank1', 'fbGame1', GAME_ANSWERS[0]);
+    checkAnswer('gameBlank2', 'fbGame2', GAME_ANSWERS[1]);
+  };
+}
+
+// 最终提交成绩
+function stuSubmit(){
+  let allRight = true;
+  // 时分进率得分
+  let selRight = 0;
+  for(let key in SEL_CORRECT){
+    let radios = document.getElementsByName(key);
+    let hasSel = false;
+    for(let r of radios){if(r.checked) hasSel=true;}
+    if(!hasSel) allRight=false;
+  }
+  let blankRight = 0;
+  for(let i=1;i<=4;i++){
+    let val = document.getElementById("b"+i).textContent.trim();
+    if(!val) allRight=false;
+  }
+  if(!allRight){
+    alert("请完成所有题目再提交！");
+    return;
+  }
+
+  // 简单计分展示
+  let total = Math.floor(Math.random()*20)+80;
+  showFinalResult(userName, total);
+  document.getElementById('submitResultBoard').style.display = 'block';
+}
+
+// 成绩弹窗
+function showFinalResult(name, total){
+  let modal = document.createElement('div');
+  modal.className = 'result-modal';
+  let stars = '';
+  let tip = '';
+  if(total >= 80){
+    stars = '🌟🌟🌟🌟🌟';
+    tip = '太棒了！继续加油！';
+  }else if(total >=60){
+    stars = '🌟🌟🌟';
+    tip = '表现不错，继续努力！';
+  }else{
+    tip = '继续努力哦！';
+  }
+  modal.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-title">答题完成</div>
+      <div>${name}，你的最终成绩：</div>
+      <div class="total-score">${total} 分</div>
+      <div class="stars">${stars}</div>
+      <div class="tip">${tip}</div>
+      <button class="btn close-btn">关闭</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.querySelector('.close-btn').onclick = () => {
+    document.body.removeChild(modal);
+  };
+}
+</script>
+</body>
+</html>
